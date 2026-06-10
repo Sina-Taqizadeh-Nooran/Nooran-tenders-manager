@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>داشبورد مدیریت مناقصات</title>
+    
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='26' fill='%23f8fafc'/%3E%3Ccircle cx='42' cy='50' r='24' fill='%2338bdf8' opacity='0.85'/%3E%3Ccircle cx='58' cy='50' r='24' fill='%2364748b' opacity='0.85'/%3E%3Cpath d='M35 50h30M50 35v30' stroke='%23ffffff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+    
+    <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Vazirmatn', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Vazirmatn', sans-serif; transition: background-color 0.3s, color 0.3s; }
+        textarea { resize: vertical; }
+        
+        /* تنظیمات پرینت برای کاغذ A4 به صورت حتمی و عمودی */
+        @media print {
+            .no-print { display: none !important; }
+            .print-area { box-shadow: none !important; max-width: 100% !important; padding: 0 !important; color: #000 !important; background-color: #fff !important; }
+            body { background-color: #fff !important; color: #000 !important; }
+            @page { size: A4 portrait; margin: 1cm; }
+            table { border-collapse: collapse; width: 100%; border: 1px solid #000 !important; page-break-inside: auto; }
+            tr { page-break-inside: avoid; page-break-after: auto; }
+            th, td { border: 1px solid #000 !important; padding: 6px 8px !important; text-align: right; font-size: 11px; color: #000 !important; line-height: 1.5; }
+            th { background-color: #f1f5f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-slate-100 p-3 md:p-8">
+
+    <div id="homeScreen" class="max-w-6xl mx-auto bg-white dark:bg-slate-800 rounded-2xl shadow-xl p-6 md:p-8 mb-10 border border-slate-200 dark:border-slate-700">
+        <div class="flex flex-col md:flex-row justify-between items-center border-b dark:border-slate-700 pb-6 mb-6 gap-4">
+            <div class="flex items-center gap-4 text-center md:text-right flex-col md:flex-row">
+                <div class="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-700 border-2 border-slate-300 dark:border-slate-600 flex items-center justify-center shadow-inner shrink-0">
+                    <svg class="w-10 h-10 text-sky-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white">داشبورد مدیریت مناقصات</h1>
+                    <p class="text-slate-500 dark:text-slate-400 mt-1 text-sm">لیست پروژه‌ها، ابزارهای پیشرفته فیلترینگ و مدیریت اسناد بازرگانی</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-3 w-full md:w-auto justify-end">
+                <button onclick="toggleTheme()" id="themeToggleBtn" class="bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-xl p-3 rounded-xl transition shadow flex items-center justify-center w-12 h-12">
+                    🌙
+                </button>
+                <button onclick="openFormForCreate()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-xl shadow-lg transition flex items-center justify-center gap-2 text-sm whitespace-nowrap">
+                    ➕ تعریف پروژه جدید
+                </button>
+            </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-4 mb-6">
+            <div class="relative flex-1">
+                <span class="absolute inset-y-0 right-0 flex items-center pr-4 text-slate-400">🔍</span>
+                <input type="text" id="searchInput" oninput="renderTendersList()" class="w-full bg-slate-50 dark:bg-slate-700/50 border border-slate-300 dark:border-slate-600 rounded-xl pr-10 pl-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 transition placeholder-slate-400 text-slate-900 dark:text-white" placeholder="جستجو در نام مناقصه، شماره یا مناقصه‌گزار...">
+            </div>
+            <div class="w-full sm:w-64">
+                <select id="sortSelect" onchange="renderTendersList()" class="w-full bg-slate-50 dark:bg-slate-700/50 border border-slate-300 dark:border-slate-600 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-white font-bold text-sm cursor-pointer">
+                    <option value="newest">🗓️ جدیدترین‌ها (پیش‌فرض)</option>
+                    <option value="oldest">🗓️ قدیمی‌ترین‌ها</option>
+                    <option value="volume">💰 بر اساس حجم پروژه (بزرگ به کوچک)</option>
+                    <option value="deadline">⏳ زمان ارسال پاکات (کمترین زمان باقی‌مانده)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+            <table class="w-full text-right border-collapse">
+                <thead>
+                    <tr class="bg-slate-50 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-sm border-b border-slate-200 dark:border-slate-600">
+                        <th class="p-4 font-bold">عنوان پروژه (مناقصه - مناقصه‌گزار)</th>
+                        <th class="p-4 font-bold">برند/محصول</th>
+                        <th class="p-4 font-bold">تاریخ ثبت</th>
+                        <th class="p-4 font-bold text-center">عملیات</th>
+                    </tr>
+                </thead>
+                <tbody id="tendersTableBody" class="divide-y divide-slate-100 dark:divide-slate-700 text-sm md:text-base">
+                    </tbody>
+            </table>
+        </div>
+        
+        <div id="emptyState" class="hidden text-center py-12 text-slate-400">
+            <p class="text-lg">هیچ پروژه‌ای یافت نشد یا هنوز پروژه‌ای تعریف نکرده‌اید.</p>
+        </div>
+    </div>
+
+
+    <div id="formScreen" class="hidden max-w-5xl mx-auto bg-white dark:bg-slate-800 rounded-2xl shadow-xl p-6 md:p-10 mb-10 border border-slate-200 dark:border-slate-700">
+        <div class="border-b dark:border-slate-700 pb-4 mb-8 flex justify-between items-center">
+            <div>
+                <h2 id="formTitle" class="text-2xl font-bold text-slate-900 dark:text-white">تعریف پروژه مناقصه جدید</h2>
+                <p class="text-slate-500 dark:text-slate-400 mt-1 text-sm">فیلدهای خالی به صورت خودکار «داخل قرارداد نیامده است» درج می‌شوند.</p>
+            </div>
+            <button onclick="showHomeScreen()" class="text-slate-500 hover:text-slate-800 dark:hover:text-white font-bold">❌ انصراف</button>
+        </div>
+
+        <form id="tenderForm" onsubmit="saveTender(event)">
+            <input type="hidden" id="tenderId">
+            <input type="hidden" id="tenderTimestamp">
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="col-span-1 md:col-span-2"><h3 class="font-bold text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 px-3 py-1.5 rounded-lg text-sm">اطلاعات پایه و اصلی</h3></div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">نام/ شماره مناقصه</label>
+                    <input type="text" id="field_1" required class="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">مناقصه گزار</label>
+                    <input type="text" id="field_2" required class="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">نام برند و محصول</label>
+                    <input type="text" id="field_3" class="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">قیمت پیشنهادی نهایی تیم فروش (ریال) - <span class="text-amber-500 font-normal">در صورت لزوم خالی بگذارید</span></label>
+                    <input type="text" id="field_sales_price" oninput="formatCurrency(this)" class="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 font-semibold text-emerald-600 dark:text-emerald-400">
+                </div>
+                <div class="col-span-1 md:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">زمان و نحوه ارسال پاکات <span class="text-blue-500 font-normal">(جهت محاسبات هوشمند زمانی، تاریخ را با فرمت کلی سال/ماه/روز مانند ۱۴۰۵/۰۴/۱۵ درج کنید)</span></label>
+                    <textarea id="field_6" class="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-white" rows="2"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">مبلغ تضمین شرکت در مناقصه (ریال)</label>
+                    <input type="text" id="field_4_amount" oninput="formatCurrency(this); calculateProjectVolume();" class="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 font-semibold text-slate-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">برآورد تقریبی حجم پروژه (ریال) - <span class="text-blue-500">فرمول خودکار ۲۰ برابر تضمین</span></label>
+                    <input type="text" id="field_5" oninput="formatCurrency(this)" class="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-4 py-2.5 bg-slate-50 dark:bg-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500 font-semibold text-blue-800 dark:text-blue-300">
+                </div>
+                <div class="col-span-1 md:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">توضیحات و نحوه تضمین شرکت در مناقصه</label>
+                    <textarea id="field_4" class="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-white"></textarea>
+                </div>
+
+                <div class="col-span-1 md:col-span-2 mt-2"><h3 class="font-bold text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 px-3 py-1.5 rounded-lg text-sm">اطلاعات مالی و تضمینات</h3></div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">اعتبار قیمت پیشنهادی</label>
+                    <input type="text" id="field_7" class="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">پیشنهاد قیمت ارزی یا ریالی</label>
+                    <input type="text" id="field_8" class="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">شرایط تعدیل</label>
+                    <input type="text" id="field_9" class="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">نحوه محاسبه مالیات بر ارزش افزوده</label>
+                    <input type="text" id="field_18" class="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-white">
+                </div>
+                <div class="col-span-1 md:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">مقدار و نحوه پیش پرداخت</label>
+                    <textarea id="field_16" class="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-white"></textarea>
+                </div>
+                <div class="col-span-1 md:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">نحوه پرداخت مبلغ پروژه</label>
+                    <textarea id="field_17" class="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-white"></textarea>
+                </div>
+
+                <div class="col-span-1 md:col-span-2 mt-2"><h3 class="font-bold text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 px-3 py-1.5 rounded-lg text-sm">شرایط تحویل و تعهدات</h3></div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">زمان تحویل تجهیزات</label>
+                    <input type="text" id="field_10" class="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">محل تحویل تجهیزات</label>
+                    <input type="text" id="field_11" class="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-white">
+                </div>
+                <div class="col-span-1 md:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">شرایط خرید/ ثبت سفارش تجهیزات</label>
+                    <textarea id="field_12" class="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-white"></textarea>
+                </div>
+                <div class="col-span-1 md:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">جریمه تاخیر</label>
+                    <textarea id="field_13" class="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-white"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">مدت زمان گارانتی</label>
+                    <input type="text" id="field_14" class="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">مدت خدمات پس از فروش</label>
+                    <input type="text" id="field_15" class="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-white">
+                </div>
+                
+                <div class="col-span-1 md:col-span-2 bg-slate-50 dark:bg-slate-700/60 p-4 rounded-xl border border-slate-200 dark:border-slate-600">
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">💲 مدیریت ضمانت‌نامه‌ها (پذیرش عدد ریالی یا متن فرمولی مانند: ۱۰ درصد کل پروژه)</label>
+                    <div id="guaranteesContainer" class="space-y-2"></div>
+                    <button type="button" onclick="addGuaranteeRow('', '')" class="mt-2 text-xs bg-blue-50 dark:bg-slate-700 text-blue-700 dark:text-blue-300 px-3 py-2 rounded-lg font-bold hover:bg-blue-100 dark:hover:bg-slate-600 transition">
+                        ➕ افزودن ضمانت‌نامه جدید
+                    </button>
+                </div>
+
+                <div class="col-span-1 md:col-span-2 mt-2"><h3 class="font-bold text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 px-3 py-1.5 rounded-lg text-sm">الزامات، ارزیابی و چک لیست</h3></div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">نیاز به حسن سابقه</label>
+                    <select id="field_21" class="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-white">
+                        <option value="">- انتخاب کنید -</option>
+                        <option value="بله">بله</option>
+                        <option value="خیر">خیر</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">نیاز به پروژه های مشابه</label>
+                    <select id="field_22" class="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-white">
+                        <option value="">- انتخاب کنید -</option>
+                        <option value="بله">بله</option>
+                        <option value="خیر">خیر</option>
+                    </select>
+                </div>
+                <div class="col-span-1 md:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">راه اندازی و آموزش</label>
+                    <select id="field_23" class="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-white">
+                        <option value="">- انتخاب کنید -</option>
+                        <option value="بله">بله</option>
+                        <option value="خیر">خیر</option>
+                    </select>
+                </div>
+                
+                <div class="col-span-1 md:col-span-2 bg-blue-50/50 dark:bg-slate-700/30 p-4 rounded-xl border border-blue-100 dark:border-slate-600 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">امتیاز کامل:</label>
+                        <input type="number" id="field_24_full" min="0" max="100" class="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-center font-bold text-slate-900 dark:text-white" placeholder="0 - 100">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">حداقل امتیاز قابل قبول:</label>
+                        <input type="number" id="field_24_min" min="0" max="100" class="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-center font-bold text-slate-900 dark:text-white" placeholder="0 - 100">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">امتیاز حدودی قابل کسب:</label>
+                        <input type="number" id="field_24_est" min="0" max="100" class="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-center font-bold text-slate-900 dark:text-white" placeholder="0 - 100">
+                    </div>
+                </div>
+
+                <div class="col-span-1 md:col-span-2 mt-2"><h3 class="font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-slate-900/40 px-3 py-1.5 rounded-lg text-sm">ارتباطات، ابهامات و هوش مصنوعی رسمی</h3></div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">راه ارتباط با مناقصه گزار (نام و شماره تماس)</label>
+                    <input type="text" id="field_25" class="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-white" placeholder="مثال: آقای مهندس علوی - ۰۲۱۸۸۸۸">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">نیاز به تماس/جلسه رفع ابهام</label>
+                    <select id="field_26" onchange="toggleAmbiguityField()" class="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-white">
+                        <option value="">- انتخاب کنید -</option>
+                        <option value="بله">بله</option>
+                        <option value="خیر">خیر</option>
+                    </select>
+                </div>
+                
+                <div id="ambiguityContainer" class="hidden col-span-1 md:col-span-2 bg-amber-50/60 dark:bg-slate-700/50 p-5 rounded-xl border border-amber-200 dark:border-slate-600 space-y-4">
+                    <div>
+                        <label class="block text-sm font-bold text-amber-950 dark:text-amber-200 mb-1.5">شرح ابهامات موجود (هر ابهام را در یک خط جداگانه بنویسید تا عینا بازنویسی رسمی شود):</label>
+                        <textarea id="field_26_details" class="w-full border border-amber-300 dark:border-slate-600 bg-white dark:bg-slate-700 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-amber-500 text-sm text-slate-900 dark:text-white min-h-[200px]" placeholder="مثال:&#10;ابهام در بند ۴ کابل کشی شبکه دیتاسنتر&#10;مشخص نبودن واحد ارزی دقیق پرداخت پیش پرداخت"></textarea>
+                    </div>
+                    <button type="button" onclick="generateAiFormalLetter()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-5 rounded-lg text-xs transition shadow flex items-center gap-1">
+                        ✨ بازنویسی بندها و تبدیل به نامه رسمی (AI)
+                    </button>
+                    
+                    <div id="aiLetterWrapper" class="hidden space-y-1">
+                        <label class="block text-xs font-bold text-emerald-950 dark:text-emerald-300">✉️ متن نامه رسمی بازنویسی شده با ادبیات حقوقی:</label>
+                        <textarea id="aiLetterOutput" readonly class="w-full border border-emerald-300 dark:border-slate-600 bg-emerald-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 rounded-lg px-4 py-3 text-xs font-mono leading-relaxed h-72 focus:outline-none"></textarea>
+                    </div>
+                </div>
+
+                <div class="col-span-1 md:col-span-2 bg-red-50/40 dark:bg-slate-700/20 p-5 rounded-xl border border-red-100 dark:border-slate-600">
+                    <label class="block text-sm font-bold text-red-700 dark:text-red-400 mb-1.5">⚠️ ریسک‌های پروژه از نظر کارشناس مربوطه (باکس عریض جهت ثبت تمامی مخاطرات)</label>
+                    <textarea id="field_risks" class="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-red-500 text-slate-900 dark:text-white min-h-[180px]" placeholder="مخاطرات، بندهای جریمه سنگین، نوسانات احتمالی قیمت ارز یا گلوگاه‌های لجستیکی تامین کالا را در این قسمت به صورت کامل شرح دهید..."></textarea>
+                </div>
+
+                <div class="col-span-1 md:col-span-2 mt-1"><hr class="border-slate-200 dark:border-slate-700"></div>
+                <div class="col-span-1 md:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">مجوز های لازم</label>
+                    <textarea id="field_19" class="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-white"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">هزینه خرید اسناد (ریال)</label>
+                    <input type="text" id="field_27" oninput="formatCurrency(this)" class="w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">نام کارشناس فروش بررسی‌کننده</label>
+                    <input type="text" id="field_expert_name" required class="w-full border border-blue-300 dark:border-slate-600 bg-blue-50/30 dark:bg-slate-700 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 dark:text-white" placeholder="مثال: علیرضا کریمی">
+                </div>
+            </div>
+
+            <div class="mt-8 pt-6 border-t dark:border-slate-700 flex flex-col sm:flex-row gap-3">
+                <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow transition">💾 ذخیره اطلاعات پروژه</button>
+                <button type="button" onclick="showHomeScreen()" class="px-6 py-3 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-white font-bold rounded-xl transition">انصراف</button>
+            </div>
+        </form>
+    </div>
+
+
+    <div id="reportScreen" class="hidden max-w-4xl mx-auto bg-white dark:bg-slate-800 rounded-2xl shadow-xl p-6 md:p-8 mb-10 border border-slate-200 dark:border-slate-700 print-area">
+        <div class="border-b-4 border-slate-800 dark:border-slate-600 pb-3 mb-4 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-sky-100 dark:bg-slate-700 border border-slate-300 dark:border-slate-600 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5 text-sky-600 dark:text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold text-slate-900 dark:text-white">گزارش خلاصه اسناد مناقصه</h1>
+                    <p id="printReportDate" class="text-slate-600 dark:text-slate-400 mt-0.5 font-medium text-[11px]"></p>
+                </div>
+            </div>
+            <div class="text-left text-[10px] font-bold text-slate-400">فرمت استاندارد کاغذ A4</div>
+        </div>
+
+        <div class="mb-3 text-slate-900 dark:text-slate-100 text-xs">
+            <p><strong>مدیریت محترم مجموعه</strong></p>
+            <p class="mt-1 text-justify leading-relaxed">با سلام؛ احتراما خلاصه بررسی‌های انجام شده بر روی اسناد مناقصه مربوطه، جهت استحضار و صدور دستور مقتضی به شرح جدول ذیل تقدیم می‌گردد:</p>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full border-collapse border border-slate-400 dark:border-slate-600 text-[11px] md:text-xs text-slate-900 dark:text-slate-100">
+                <thead>
+                    <tr class="bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-white">
+                        <th class="border border-slate-400 dark:border-slate-600 px-3 py-2 w-[35%] text-right font-bold">عنوان ردیف شاخص سند</th>
+                        <th class="border border-slate-400 dark:border-slate-600 px-3 py-2 w-[65%] text-right font-bold">شرح / مقادیر و الزامات استخراج شده</th>
+                    </tr>
+                </thead>
+                <tbody id="reportTableBody" class="divide-y divide-slate-300 dark:divide-slate-600">
+                    </tbody>
+            </table>
+        </div>
+
+        <div class="mt-6 mb-4 grid grid-cols-3 gap-4 text-center text-slate-900 dark:text-white font-bold text-[10px] md:text-[11px]">
+            <div class="border border-dashed border-slate-300 dark:border-slate-600 p-2 rounded-lg bg-slate-50/50 dark:bg-slate-700/20">
+                تنظیم کننده:<br>
+                <span id="reportExpertName" class="font-normal text-blue-700 dark:text-blue-400 text-xs block mt-1.5"></span>
+                <span class="text-[8px] text-slate-400 font-normal block mt-0.5">(امضا کارشناس فروش)</span>
+            </div>
+            <div class="border border-dashed border-slate-300 dark:border-slate-600 p-2 rounded-lg bg-slate-50/50 dark:bg-slate-700/20">
+                تایید مدیریت فروش:<br>
+                <span class="font-normal text-slate-400 text-xs block mt-1.5">---</span>
+                <span class="text-[8px] text-slate-400 font-normal block mt-0.5">(محل امضا و پاراف مدیریت)</span>
+            </div>
+            <div class="border border-dashed border-slate-300 dark:border-slate-600 p-2 rounded-lg bg-slate-50/50 dark:bg-slate-700/20">
+                تایید و تصویب مدیرعامل:<br>
+                <span class="font-normal text-slate-400 text-xs block mt-1.5">---</span>
+                <span class="text-[8px] text-slate-400 font-normal block mt-0.5">(محل امضا و مهر نهایی)</span>
+            </div>
+        </div>
+
+        <div class="no-print mt-8 pt-4 border-t dark:border-slate-700 flex flex-wrap gap-3">
+            <button onclick="window.print()" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-xl shadow transition flex items-center gap-1.5 text-xs">
+                📄 خروجی PDF / پرینت عمودی
+            </button>
+            <button onclick="downloadExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-4 rounded-xl shadow transition flex items-center gap-1.5 text-xs">
+                📊 خروجی Excel (.csv)
+            </button>
+            <button onclick="showHomeScreen()" class="bg-slate-500 hover:bg-slate-600 text-white font-bold py-2 px-4 rounded-xl shadow transition text-xs mr-auto">
+                ↩️ بازگشت به داشبورد
+            </button>
+        </div>
+    </div>
+
+
+    <script>
+        const fieldsStructure = [
+            { id: 'field_1', label: 'نام/ شماره مناقصه' },
+            { id: 'field_2', label: 'مناقصه گزار' },
+            { id: 'field_3', label: 'نام برند و محصول' },
+            { id: 'field_sales_price', label: 'قیمت پیشنهادی نهایی تیم فروش', isSalesPrice: true },
+            { id: 'field_6', label: 'زمان و نحوه ارسال پاکات' },
+            { id: 'field_4_amount', label: 'مبلغ تضمین شرکت در مناقصه (ریال)', isCurrency: true },
+            { id: 'field_5', label: 'برآورد تقریبی حجم پروژه (ریال)', isCurrency: true },
+            { id: 'field_4', label: 'توضیحات و نحوه تضمین شرکت در مناقصه' },
+            { id: 'field_7', label: 'اعتبار قیمت پیشنهادی' },
+            { id: 'field_8', label: 'پیشنهاد قیمت ارزی یا ریالی' },
+            { id: 'field_9', label: 'شرایط تعدیل' },
+            { id: 'field_18', label: 'نحوه محاسبه مالیات بر ارزش افزوده' },
+            { id: 'field_16', label: 'مقدار و نحوه پیش پرداخت' },
+            { id: 'field_17', label: 'نحوه پرداخت مبلغ پروژه' },
+            { id: 'field_10', label: 'زمان تحویل تجهیزات' },
+            { id: 'field_11', label: 'محل تحویل تجهیزات' },
+            { id: 'field_12', label: 'شرایط خرید/ ثبت سفارش تجهیزات' },
+            { id: 'field_13', label: 'جریمه تاخیر' },
+            { id: 'field_14', label: 'مدت زمان گارانتی' },
+            { id: 'field_15', label: 'مدت خدمات پس از فروش' },
+            { id: 'field_21', label: 'نیاز به حسن سابقه' },
+            { id: 'field_22', label: 'نیاز به پروژه های مشابه' },
+            { id: 'field_23', label: 'راه اندازی و آموزش' },
+            { id: 'field_24_full', label: 'امتیاز فنی - امتیاز کامل' },
+            { id: 'field_24_min', label: 'امتیاز فنی - حداقل امتیاز قابل قبول' },
+            { id: 'field_24_est', label: 'امتیاز فنی - امتیاز حدودی قابل کسب' },
+            { id: 'field_25', label: 'راه ارتباط با مناقصه گزار' },
+            { id: 'field_26', label: 'نیاز به تماس/جلسه رفع ابهام' },
+            { id: 'field_26_details', label: 'شرح ابهامات استخراج شده' },
+            { id: 'field_risks', label: '⚠️ ریسک‌های پروژه از نظر کارشناس مربوطه' },
+            { id: 'field_19', label: 'مجوز های لازم' },
+            { id: 'field_27', label: 'هزینه خرید اسناد', isCurrency: true }
+        ];
+
+        let activeTenderData = null;
+
+        function initTheme() {
+            const savedTheme = localStorage.getItem('app_tender_theme') || 'light';
+            if (savedTheme === 'dark') {
+                document.documentElement.classList.add('dark');
+                document.getElementById('themeToggleBtn').innerText = '☀️';
+            } else {
+                document.documentElement.classList.remove('dark');
+                document.getElementById('themeToggleBtn').innerText = '🌙';
+            }
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.contains('dark');
+            if (isDark) {
+                document.documentElement.classList.remove('dark');
+                localStorage.setItem('app_tender_theme', 'light');
+                document.getElementById('themeToggleBtn').innerText = '🌙';
+            } else {
+                document.documentElement.classList.add('dark');
+                localStorage.setItem('app_tender_theme', 'dark');
+                document.getElementById('themeToggleBtn').innerText = '☀️';
+            }
+        }
+
+        function formatCurrency(el) {
+            let cursorPosition = el.selectionStart;
+            let oldLength = el.value.length;
+            let clean = el.value.replace(/[^0-9]/g, '');
+            if (!clean) { el.value = ''; return; }
+            el.value = Number(clean).toLocaleString('en-US');
+            let newLength = el.value.length;
+            el.selectionStart = cursorPosition + (newLength - oldLength);
+            el.selectionEnd = el.selectionStart;
+        }
+
+        function calculateProjectVolume() {
+            const bondEl = document.getElementById('field_4_amount');
+            const volumeEl = document.getElementById('field_5');
+            let bondVal = Number(bondEl.value.replace(/[^0-9]/g, ''));
+            
+            if (bondVal > 0) {
+                let volumeVal = bondVal * 20;
+                volumeEl.value = volumeVal.toLocaleString('en-US');
+            } else {
+                volumeEl.value = '';
+            }
+        }
+
+        function addGuaranteeRow(name = '', amount = '') {
+            const container = document.getElementById('guaranteesContainer');
+            const rowId = 'grow_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
+            const div = document.createElement('div');
+            div.id = rowId;
+            div.className = 'flex gap-2 items-center dynamic-g-row';
+            div.innerHTML = `
+                <input type="text" placeholder="نام ضمانت‌نامه" value="${name}" class="g-name w-1/2 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm text-slate-900 dark:text-white">
+                <input type="text" placeholder="مبلغ یا فرمول درصد" value="${amount}" class="g-amount w-1/2 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm text-slate-900 dark:text-white font-medium">
+                <button type="button" onclick="document.getElementById('${rowId}').remove()" class="text-red-500 hover:text-red-700 font-bold px-2">❌</button>
+            `;
+            container.appendChild(div);
+        }
+
+        function generateAiFormalLetter() {
+            const ambiguities = document.getElementById('field_26_details').value.trim();
+            const tenderer = document.getElementById('field_2').value.trim() || '[دستگاه محترم مناقصه گزار]';
+            const tenderSubject = document.getElementById('field_1').value.trim() || '[موضوع/شماره مناقصه]';
+            
+            if (!ambiguities) {
+                alert('لطفاً ابتدا حداقل یک ابهام در فیلد بالا یادداشت کنید.');
+                return;
+            }
+            
+            const points = ambiguities.split('\n').filter(p => p.trim() !== '');
+            let formalizedPoints = '';
+            
+            points.forEach((p, idx) => {
+                let cleanText = p.trim();
+                let formalArticle = cleanText
+                    .replace(/ابهام در بند (\d+)/g, "عدم شفافیت مفاد فنی و ضرورت تبیین دقیق معیارهای مندرج در بند $1")
+                    .replace(/بند (\d+) مشخص نیست/g, "مبهم بودن چارچوب اجرایی بند $1 و لزوم شفاف‌سازی دستورالعمل آن")
+                    .replace(/ابهام در/g, "ابهام مشهود بازرگانی در خصوص")
+                    .replace(/مشخص نیست/g, "فقدان صراحت کافی و ضرورت تعیین تکلیف قطعی")
+                    .replace(/غلط است/g, "وجود مغایرت ساختاری با ضوابط بالادستی و نیاز به اصلاح")
+                    .replace(/ندارد/g, "عدم تصریح مستندات مکمل در اسناد و نیاز به الحاق جزئیات مصوب");
+                
+                if (formalArticle === cleanText) {
+                    formalArticle = `لزوم بازنگری، رفع ابهام حقوقی و تبیین دقیق زوایای فنی مرتبط با موضوعِ «${cleanText}» به جهت جلوگیری از هرگونه تفسیر به رأی در فاز اجرا`;
+                }
+                
+                formalizedPoints += `   ${idx + 1}- ${formalArticle}؛\n`;
+            });
+            
+            const letterText = `بسمه تعالی\n\nتاریخ: ${new Date().toLocaleDateString('fa-IR')}\nشماره: پیگیری بازرگانی\nپیوست: دارد\n\nبه: ${tenderer}\nموضوع: درخواست رفع ابهام و شفاف‌سازی تخصصی اسناد مناقصه ${tenderSubject}\n\nبا سلام و احترام؛\nبا عنایت به بررسی دقیق اسناد مناقصه فوق‌الذکر توسط دپارتمان فنی و بازرگانی این شرکت، مواردی از ابهام و عدم صراحت در متن اسناد استخراج گردیده است که مستقیماً بر فرآیند محاسبات مهندسی و پیشنهاد قیمت نهایی تاثیرگذار می‌باشد. خواهشمند است دستور فرمایید پاسخ مقتضی جهت شفاف‌سازی و بازنویسی موارد ذیل به این مجموعه ابلاغ گردد:\n\n${formalizedPoints}\nپیشاپیش از حسن همکاری و مساعدت بی‌شائبه آن مجموعه در فرآیند برگزاری عادلانه و شفاف مناقصه کمال تشکر را دارد.\n\nبا تقدیم احترام؛\nمدیریت مهندسی فروش و بازرگانی`;
+            
+            document.getElementById('aiLetterOutput').value = letterText;
+            document.getElementById('aiLetterWrapper').classList.remove('hidden');
+        }
+
+        function calculateShamsiDaysLeft(dateStr) {
+            if(!dateStr) return -9999;
+            const matches = dateStr.match(/(\d{4})[/-](\d{1,2})[/-](\d{1,2})/);
+            if (!matches) return -9999; 
+            
+            const iy = parseInt(matches[1]);
+            const im = parseInt(matches[2]);
+            const id = parseInt(matches[3]);
+            
+            function jalaliToAbsoluteDays(y, m, d) {
+                let days = (y - 1405) * 365; 
+                for(let i = 1; i < m; i++) {
+                    if (i <= 6) days += 31;
+                    else days += 30;
+                }
+                days += d;
+                return days;
+            }
+            const todayAbsolute = jalaliToAbsoluteDays(1405, 3, 20); // فرض بر سال ۱۴۰۵
+            const targetAbsolute = jalaliToAbsoluteDays(iy, im, id);
+            
+            return targetAbsolute - todayAbsolute;
+        }
+
+        function getDatabase() {
+            return JSON.parse(localStorage.getItem('tenders_perfect_db')) || [];
+        }
+
+        function saveDatabase(db) {
+            localStorage.setItem('tenders_perfect_db', JSON.stringify(db));
+        }
+
+        function toggleAmbiguityField() {
+            const val = document.getElementById('field_26').value;
+            const container = document.getElementById('ambiguityContainer');
+            if (val === 'بله') {
+                container.classList.remove('hidden');
+            } else {
+                container.classList.add('hidden');
+                document.getElementById('field_26_details').value = '';
+                document.getElementById('aiLetterWrapper').classList.add('hidden');
+            }
+        }
+
+        function showHomeScreen() {
+            document.getElementById('homeScreen').classList.remove('hidden');
+            document.getElementById('formScreen').classList.add('hidden');
+            document.getElementById('reportScreen').classList.add('hidden');
+            renderTendersList();
+        }
+
+        function openFormForCreate() {
+            document.getElementById('tenderForm').reset();
+            document.getElementById('tenderId').value = '';
+            document.getElementById('tenderTimestamp').value = '';
+            document.getElementById('formTitle').innerText = 'تعریف پروژه مناقصه جدید';
+            document.getElementById('guaranteesContainer').innerHTML = '';
+            document.getElementById('ambiguityContainer').classList.add('hidden');
+            document.getElementById('aiLetterWrapper').classList.add('hidden');
+            
+            document.getElementById('homeScreen').classList.add('hidden');
+            document.getElementById('formScreen').classList.remove('hidden');
+        }
+
+        function renderTendersList() {
+            const db = getDatabase();
+            const searchKeyword = document.getElementById('searchInput').value.trim().toLowerCase();
+            const sortBy = document.getElementById('sortSelect').value;
+            const tbody = document.getElementById('tendersTableBody');
+            tbody.innerHTML = '';
+
+            let filteredDb = db.filter(item => {
+                const combinedTitle = `${item.data.field_1} - ${item.data.field_2}`.toLowerCase();
+                const brand = (item.data.field_3 || '').toLowerCase();
+                return combinedTitle.includes(searchKeyword) || brand.includes(searchKeyword);
+            });
+
+            if (sortBy === 'newest') {
+                filteredDb.sort((a, b) => b.timestamp - a.timestamp);
+            } else if (sortBy === 'oldest') {
+                filteredDb.sort((a, b) => a.timestamp - b.timestamp);
+            } else if (sortBy === 'volume') {
+                filteredDb.sort((a, b) => {
+                    let volA = Number((a.data.field_5 || '').replace(/[^0-9]/g, '')) || 0;
+                    let volB = Number((b.data.field_5 || '').replace(/[^0-9]/g, '')) || 0;
+                    return volB - volA;
+                });
+            } else if (sortBy === 'deadline') {
+                filteredDb.sort((a, b) => {
+                    let daysA = calculateShamsiDaysLeft(a.data.field_6);
+                    let daysB = calculateShamsiDaysLeft(b.data.field_6);
+                    if (daysA >= 0 && daysB >= 0) return daysA - daysB;
+                    if (daysA >= 0 && daysB < 0) return -1;
+                    if (daysA < 0 && daysB >= 0) return 1;
+                    return daysB - daysA;
+                });
+            }
+
+            if (filteredDb.length === 0) {
+                document.getElementById('emptyState').classList.remove('hidden');
+            } else {
+                document.getElementById('emptyState').classList.add('hidden');
+            }
+
+            filteredDb.forEach(project => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 dark:hover:bg-slate-700/50 text-slate-900 dark:text-slate-100 transition";
+                const titleText = `${project.data.field_1} — ${project.data.field_2}`;
+                const brandText = project.data.field_3 || 'داخل قرارداد نیامده است';
+                
+                let dateText = new Date(project.timestamp).toLocaleDateString('fa-IR');
+                let daysLeft = calculateShamsiDaysLeft(project.data.field_6);
+                if (daysLeft >= 0) {
+                    dateText += ` (${daysLeft} روز مانده)`;
+                }
+
+                tr.innerHTML = `
+                    <td class="p-4 font-semibold">${titleText}</td>
+                    <td class="p-4 text-slate-600 dark:text-slate-300">${brandText}</td>
+                    <td class="p-4 text-slate-500 dark:text-slate-400 text-xs">${dateText}</td>
+                    <td class="p-4 text-center flex justify-center gap-2">
+                        <button onclick="viewReport('${project.id}')" class="bg-blue-50 dark:bg-slate-700 text-blue-600 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-slate-600 font-bold py-1.5 px-3 rounded-lg text-xs transition">👁️ گزارش</button>
+                        <button onclick="openFormForEdit('${project.id}')" class="bg-amber-50 dark:bg-slate-700 text-amber-600 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-slate-600 font-bold py-1.5 px-3 rounded-lg text-xs transition">✏️ ویرایش</button>
+                        <button onclick="deleteTender('${project.id}')" class="bg-red-50 dark:bg-slate-700 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-slate-600 font-bold py-1.5 px-3 rounded-lg text-xs transition">🗑️ حذف</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function saveTender(e) {
+            e.preventDefault();
+            const db = getDatabase();
+            const id = document.getElementById('tenderId').value;
+            const timestamp = document.getElementById('tenderTimestamp').value;
+
+            const projectData = {};
+            fieldsStructure.forEach(f => {
+                projectData[f.id] = document.getElementById(f.id) ? document.getElementById(f.id).value : '';
+            });
+
+            projectData['expert_name'] = document.getElementById('field_expert_name').value;
+
+            const nameInputs = document.querySelectorAll('.g-name');
+            const amountInputs = document.querySelectorAll('.g-amount');
+            const guaranteesArray = [];
+            nameInputs.forEach((inp, index) => {
+                if(inp.value.trim() !== '') {
+                    guaranteesArray.push({
+                        name: inp.value.trim(),
+                        amount: amountInputs[index].value.trim()
+                    });
+                }
+            });
+            projectData['guarantees_list'] = guaranteesArray;
+
+            if (id) {
+                const index = db.findIndex(item => item.id === id);
+                if (index !== -1) {
+                    db[index].data = projectData;
+                    db[index].timestamp = Number(timestamp);
+                }
+            } else {
+                const newProject = {
+                    id: 'id_' + Date.now(),
+                    timestamp: Date.now(),
+                    data: projectData
+                };
+                db.push(newProject);
+            }
+
+            saveDatabase(db);
+            showHomeScreen();
+        }
+
+        function openFormForEdit(id) {
+            const db = getDatabase();
+            const project = db.find(item => item.id === id);
+            if (!project) return;
+
+            document.getElementById('tenderId').value = project.id;
+            document.getElementById('tenderTimestamp').value = project.timestamp;
+            document.getElementById('formTitle').innerText = 'ویرایش اطلاعات پروژه مناقصه';
+
+            fieldsStructure.forEach(f => {
+                if(document.getElementById(f.id)) {
+                    document.getElementById(f.id).value = project.data[f.id] || '';
+                }
+            });
+
+            document.getElementById('field_expert_name').value = project.data['expert_name'] || '';
+
+            const container = document.getElementById('guaranteesContainer');
+            container.innerHTML = '';
+            if(project.data['guarantees_list']) {
+                project.data['guarantees_list'].forEach(g => {
+                    addGuaranteeRow(g.name, g.amount);
+                });
+            }
+
+            toggleAmbiguityField();
+            document.getElementById('homeScreen').classList.add('hidden');
+            document.getElementById('formScreen').classList.remove('hidden');
+        }
+
+        function deleteTender(id) {
+            if (confirm('آیا از حذف این پروژه اطمینان دارید؟')) {
+                let db = getDatabase();
+                db = db.filter(item => item.id !== id);
+                saveDatabase(db);
+                renderTendersList();
+            }
+        }
+
+        function viewReport(id) {
+            const db = getDatabase();
+            const project = db.find(item => item.id === id);
+            if (!project) return;
+
+            activeTenderData = project;
+            
+            document.getElementById('printReportDate').innerText = 'تاریخ ارزیابی اسناد: ' + new Date(project.timestamp).toLocaleDateString('fa-IR');
+            document.getElementById('reportExpertName').innerText = project.data['expert_name'] || 'ثبت نشده';
+            
+            const tbody = document.getElementById('reportTableBody');
+            tbody.innerHTML = '';
+
+            fieldsStructure.forEach(f => {
+                if(f.id === 'field_26_details' && project.data.field_26 !== 'بله') return;
+
+                let value = (project.data[f.id] || '').trim();
+                
+                if (value === '') {
+                    if (f.isSalesPrice) {
+                        value = '&nbsp;'; 
+                    } else {
+                        value = '<span class="text-slate-400 dark:text-slate-500 italic">داخل قرارداد نیامده است</span>';
+                    }
+                } else {
+                    value = value.replace(/\n/g, '<br>');
+                }
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="border border-slate-400 dark:border-slate-600 px-3 py-1.5 font-bold bg-slate-50/50 dark:bg-slate-700/50">${f.label}</td>
+                    <td class="border border-slate-400 dark:border-slate-600 px-3 py-1.5 font-medium leading-relaxed">${value}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            if(project.data['guarantees_list'] && project.data['guarantees_list'].length > 0) {
+                project.data['guarantees_list'].forEach(g => {
+                    const trg = document.createElement('tr');
+                    trg.className = "bg-emerald-50/30 dark:bg-emerald-950/20";
+                    trg.innerHTML = `
+                        <td class="border border-slate-400 dark:border-slate-600 px-3 py-1.5 font-bold text-emerald-900 dark:text-emerald-300">مدل ضمانت‌نامه مالی الحاقی: ${g.name}</td>
+                        <td class="border border-slate-400 dark:border-slate-600 px-3 py-1.5 text-emerald-700 dark:text-emerald-400 font-bold">${g.amount}</td>
+                    `;
+                    tbody.appendChild(trg);
+                });
+            }
+
+            document.getElementById('homeScreen').classList.add('hidden');
+            document.getElementById('reportScreen').classList.remove('hidden');
+            window.scrollTo(0, 0);
+        }
+
+        function downloadExcel() {
+            if (!activeTenderData) return;
+
+            let csvContent = "\uFEFF";
+            csvContent += "شاخص اسناد مناقصه;توضیحات و مقادیر کارشناسی\n";
+
+            fieldsStructure.forEach(f => {
+                if(f.id === 'field_26_details' && activeTenderData.data.field_26 !== 'بله') return;
+                let label = f.label;
+                let val = activeTenderData.data[f.id] || (f.isSalesPrice ? '' : 'داخل قرارداد نیامده است');
+                val = val.replace(/"/g, '""');
+                csvContent += `"${label}";"${val}"\n`;
+            });
+
+            if(activeTenderData.data['guarantees_list']) {
+                activeTenderData.data['guarantees_list'].forEach(g => {
+                    csvContent += `"ضمانت‌نامه: ${g.name}";"${g.amount}"\n`;
+                });
+            }
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            const fileName = `گزارش_مناقصه_${activeTenderData.data.field_1}.csv`;
+            link.setAttribute("href", url);
+            link.setAttribute("download", fileName);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        initTheme();
+        renderTendersList();
+    </script>
+</body>
+</html>
